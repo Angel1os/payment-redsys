@@ -1,0 +1,13 @@
+spring:
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration
+      - org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration
+
+payment:
+  security:
+    permit-unauthenticated: true
+
+redsys:
+  simulation-enabled: true
+  auto-confirm-simulated-payments: false

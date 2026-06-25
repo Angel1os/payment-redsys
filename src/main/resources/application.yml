@@ -1,0 +1,94 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: payment-service
+
+  threads:
+    virtual:
+      enabled: true
+
+#  datasource:
+#    url: jdbc:h2:file:./data/payment-db;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH
+#    username: sa
+#    password:
+#    driver-class-name: org.h2.Driver
+#    hikari:
+#      maximum-pool-size: 10
+#      minimum-idle: 2
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/audit_log
+    username: user
+    password: me
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    url: jdbc:postgresql://localhost:5432/audit_log
+    user: user
+    password: me
+    baseline-on-migrate: true
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://devsoft.ceptra.org/realms/ceptra
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+logging:
+  level:
+    ecdc.payment: DEBUG
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    tags-sorter: alpha
+    operations-sorter: alpha
+
+payment:
+  security:
+    permit-unauthenticated: true
+  connector:
+    notify-on-failure: true
+    max-retry-attempts: 3
+    retry-delay-ms: 1000
+
+redsys:
+  simulation-enabled: true
+  merchant-code: "999008881"
+  terminal: "001"
+  secret-key: "sq7HjrUOBfKbCftAXWvJ111RUvqGtY+K"
+  currency: "978"
+  transaction-type: "0"
+  redirect-url: "https://sis-t.redsys.es:25443/sis/realizarPago"
+  rest-url: "https://sis-t.redsys.es:25443/sis/rest/trataPeticionREST"
+  notification-url: "http://localhost:8082/api/v1/payments/notifications/redsys"
+  auto-confirm-simulated-payments: true
+  auto-confirm-delay-ms: 2000

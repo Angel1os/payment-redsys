@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Redsys Sandbox Checkout</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 32px;
+            background: #f7f8fa;
+            color: #172033;
+        }
+
+        main {
+            max-width: 920px;
+            margin: 0 auto;
+            background: #fff;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(20, 30, 55, 0.08);
+        }
+
+        label {
+            display: block;
+            margin-top: 16px;
+            font-weight: 700;
+        }
+
+        input,
+        textarea {
+            box-sizing: border-box;
+            width: 100%;
+            margin-top: 6px;
+            padding: 10px;
+            border: 1px solid #c8d0dc;
+            border-radius: 8px;
+            font-family: Consolas, monospace;
+        }
+
+        textarea {
+            min-height: 130px;
+            resize: vertical;
+        }
+
+        pre {
+            overflow-x: auto;
+            margin-top: 8px;
+            padding: 12px;
+            background: #101828;
+            color: #d7e3ff;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        button {
+            margin-top: 18px;
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 8px;
+            background: #155eef;
+            color: #fff;
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+        button.secondary {
+            background: #44546a;
+        }
+
+        .hint {
+            color: #5d6b82;
+            font-size: 14px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Redsys Sandbox Checkout</h1>
+    <p class="hint">
+        Paste the full payment-service response, click "Extract Redsys Fields", then submit the browser form to Redsys.
+        This sends the exact form fields Redsys expects: <strong>Ds_SignatureVersion</strong>,
+        <strong>Ds_MerchantParameters</strong>, and <strong>Ds_Signature</strong>.
+    </p>
+
+    <label for="paymentResponse">Payment service response JSON</label>
+    <textarea id="paymentResponse" placeholder='Paste the JSON returned by POST /api/v1/payments/ here'></textarea>
+
+    <div class="actions">
+        <button type="button" class="secondary" onclick="extractFields()">Extract Redsys Fields</button>
+        <button type="button" class="secondary" onclick="clearFields()">Clear</button>
+    </div>
+
+    <form id="redsysForm" method="POST" action="https://sis-t.redsys.es:25443/sis/realizarPago">
+        <label for="redirectUrl">Redsys redirect URL</label>
+        <input id="redirectUrl" value="https://sis-t.redsys.es:25443/sis/realizarPago"
+               oninput="document.getElementById('redsysForm').action = this.value">
+
+        <label for="signatureVersion">Ds_SignatureVersion</label>
+        <input id="signatureVersion" name="Ds_SignatureVersion" placeholder="HMAC_SHA512_V2" required>
+
+        <label for="merchantParameters">Ds_MerchantParameters</label>
+        <textarea id="merchantParameters" name="Ds_MerchantParameters" required></textarea>
+
+        <label for="signature">Ds_Signature</label>
+        <textarea id="signature" name="Ds_Signature" required></textarea>
+
+        <label>Decoded Ds_MerchantParameters</label>
+        <pre id="decodedParameters">Paste a fresh payment response and extract fields to preview merchant parameters.</pre>
+
+        <button type="submit">Pay with Redsys Sandbox</button>
+    </form>
+</main>
+
+<script>
+    function extractFields() {
+        const raw = document.getElementById('paymentResponse').value.trim();
+        if (!raw) {
+            alert('Paste the payment response JSON first.');
+            return;
+        }
+
+        try {
+            const response = JSON.parse(raw);
+            const data = response.data || response;
+
+            setValue('redirectUrl', data.redirectUrl || 'https://sis-t.redsys.es:25443/sis/realizarPago');
+            setValue('signatureVersion', data.dsSignatureVersion || data.Ds_SignatureVersion);
+            setValue('merchantParameters', data.dsMerchantParameters || data.Ds_MerchantParameters);
+            setValue('signature', data.dsSignature || data.Ds_Signature);
+
+            document.getElementById('redsysForm').action = document.getElementById('redirectUrl').value;
+            previewMerchantParameters();
+        } catch (error) {
+            alert('Invalid JSON: ' + error.message);
+        }
+    }
+
+    function clearFields() {
+        setValue('paymentResponse', '');
+        setValue('signatureVersion', '');
+        setValue('merchantParameters', '');
+        setValue('signature', '');
+        setValue('redirectUrl', 'https://sis-t.redsys.es:25443/sis/realizarPago');
+        document.getElementById('decodedParameters').textContent = 'Paste a fresh payment response and extract fields to preview merchant parameters.';
+        document.getElementById('redsysForm').action = document.getElementById('redirectUrl').value;
+    }
+
+    function setValue(id, value) {
+        document.getElementById(id).value = value || '';
+    }
+
+    function previewMerchantParameters() {
+        const encoded = document.getElementById('merchantParameters').value.trim();
+        if (!encoded) {
+            return;
+        }
+
+        try {
+            const base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+            const padded = base64.padEnd(base64.length + (4 - base64.length % 4) % 4, '=');
+            const decoded = decodeURIComponent(escape(atob(padded)));
+            document.getElementById('decodedParameters').textContent = JSON.stringify(JSON.parse(decoded), null, 2);
+        } catch (error) {
+            document.getElementById('decodedParameters').textContent = 'Could not decode merchant parameters: ' + error.message;
+        }
+    }
+</script>
+</body>
+</html>

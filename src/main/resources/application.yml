@@ -81,14 +81,14 @@ payment:
     retry-delay-ms: 1000
 
 redsys:
-  simulation-enabled: true
+  simulation-enabled: false
   merchant-code: "999008881"
   terminal: "001"
-  secret-key: "sq7HjrUOBfKbCftAXWvJ111RUvqGtY+K"
+  secret-key: "sq7HjrUOBfKmC576ILgskD5srU870gJ7"
   currency: "978"
   transaction-type: "0"
   redirect-url: "https://sis-t.redsys.es:25443/sis/realizarPago"
   rest-url: "https://sis-t.redsys.es:25443/sis/rest/trataPeticionREST"
-  notification-url: "http://localhost:8082/api/v1/payments/notifications/redsys"
-  auto-confirm-simulated-payments: true
+  notification-url: "https://envision-facial-unengaged.ngrok-free.dev/api/v1/payments/notifications/redsys"
+  auto-confirm-simulated-payments: false
   auto-confirm-delay-ms: 2000

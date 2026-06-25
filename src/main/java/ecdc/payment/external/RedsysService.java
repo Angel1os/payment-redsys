@@ -72,19 +72,14 @@ public class RedsysService {
     }
 
     private Map<String, String> initiateLivePayment(PaymentTransaction payment) {
-        Map<String, Object> requestBody = buildRestRequest(payment, "0");
-        Map<String, Object> response = externalServiceUtil.makeRequestForMap(
-                HttpMethod.POST,
-                "Redsys",
-                redsysProperties.getRestUrl(),
-                requestBody,
-                false
-        );
+        String merchantJson = buildRedirectMerchantJson(payment);
+        String merchantParameters = createMerchantParameters(merchantJson);
+        String signature = createMerchantSignature(payment.getOrderNumber(), merchantParameters, redsysProperties.getSecretKey());
 
         Map<String, String> mapped = new LinkedHashMap<>();
-        mapped.put("Ds_SignatureVersion", String.valueOf(response.getOrDefault("Ds_SignatureVersion", signatureVersion())));
-        mapped.put("Ds_MerchantParameters", String.valueOf(response.get("Ds_MerchantParameters")));
-        mapped.put("Ds_Signature", String.valueOf(response.get("Ds_Signature")));
+        mapped.put("Ds_SignatureVersion", signatureVersion());
+        mapped.put("Ds_MerchantParameters", merchantParameters);
+        mapped.put("Ds_Signature", signature);
         mapped.put("redirectUrl", redsysProperties.getRedirectUrl());
         mapped.put("simulated", "false");
         return mapped;
@@ -128,6 +123,34 @@ public class RedsysService {
         request.put("Ds_MerchantParameters", merchantParameters);
         request.put("Ds_Signature", signature);
         return request;
+    }
+
+    private String buildRedirectMerchantJson(PaymentTransaction payment) {
+        return """
+                {
+                  "DS_MERCHANT_AMOUNT":"%s",
+                  "DS_MERCHANT_ORDER":"%s",
+                  "DS_MERCHANT_MERCHANTCODE":"%s",
+                  "DS_MERCHANT_CURRENCY":"%s",
+                  "DS_MERCHANT_TRANSACTIONTYPE":"%s",
+                  "DS_MERCHANT_TERMINAL":"%s",
+                  "DS_MERCHANT_MERCHANTURL":"%s",
+                  "DS_MERCHANT_URLOK":"%s",
+                  "DS_MERCHANT_URLKO":"%s",
+                  "DS_MERCHANT_PRODUCTDESCRIPTION":"%s"
+                }
+                """.formatted(
+                toRedsysAmount(payment.getAmount().toPlainString()),
+                payment.getOrderNumber(),
+                redsysProperties.getMerchantCode(),
+                payment.getCurrency(),
+                redsysProperties.getTransactionType(),
+                redsysProperties.getTerminal(),
+                payment.getNotificationUrl(),
+                payment.getReturnUrlOk() != null ? payment.getReturnUrlOk() : "",
+                payment.getReturnUrlKo() != null ? payment.getReturnUrlKo() : "",
+                payment.getDescription() != null ? payment.getDescription() : "EDC asset payment"
+        ).replaceAll("\\s+", "");
     }
 
     private String signatureVersion() {

@@ -9,10 +9,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.security.SecureRandom;
-import java.text.SimpleDateFormat;
 import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.function.Function;
@@ -69,24 +67,12 @@ public final class AppUtils {
         return PageRequest.of(Math.max(pageNo - 1, 0), Math.max(pageSize, 1), sort);
     }
 
-//    public static String generateOrderNumber() {
-////        int value = RANDOM.nextInt(900_000_000) + 100_000_000;
-////        return String.valueOf(value);
-//        int randomNumber =
-//    }
-
-public static String generateOrderNumber() {
-    int randomNumber = getRandomNumber(System.nanoTime());
-    return new SimpleDateFormat("yyyyMMddHHmmssSSS").format(new Date()) + randomNumber;
-}
-
-    public static int getRandomNumber(long seed) {
-        return getRandomNumberBase(seed);
-    }
-
-    public static int getRandomNumberBase(long seed) {
-        Random rand = new Random(seed);
-        return ((rand.nextInt(999999 - 100000 + rand.nextInt(999 - 100)) + 100) * 1000);
+    public static String generateOrderNumber() {
+        String millisBase36 = Long.toString(System.currentTimeMillis(), 36).toUpperCase(Locale.ROOT);
+        String randomBase36 = Integer.toString(RANDOM.nextInt(36 * 36 * 36 * 36), 36).toUpperCase(Locale.ROOT);
+        String suffix = (millisBase36 + randomBase36).replaceAll("[^A-Z0-9]", "");
+        String paddedSuffix = (suffix + "00000000").substring(0, 8);
+        return String.format("%04d", RANDOM.nextInt(10_000)) + paddedSuffix;
     }
 
     public static String toRedsysAmount(String amount) {
